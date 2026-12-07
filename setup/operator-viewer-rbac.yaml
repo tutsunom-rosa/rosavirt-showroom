@@ -30,3 +30,29 @@ subjects:
 - apiGroup: rbac.authorization.k8s.io
   kind: Group
   name: workshop-users
+---
+# The Installed Operators page also lists CatalogSources (and package manifests) at the cluster scope.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: workshop-operator-catalog-viewer
+rules:
+- apiGroups: ["operators.coreos.com"]
+  resources: ["catalogsources"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["packages.operators.coreos.com"]
+  resources: ["packagemanifests"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: workshop-operator-catalog-viewer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: workshop-operator-catalog-viewer
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: workshop-users
