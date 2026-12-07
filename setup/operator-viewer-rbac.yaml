@@ -1,0 +1,32 @@
+# Read-only access for workshop users to the OpenShift Virtualization operator in openshift-cnv,
+# so that "Operators -> Installed Operators" (Project: openshift-cnv) works in module 01.
+# The CNV operator is installed in OwnNamespace mode, so its CSV is NOT copied to user namespaces.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: workshop-operator-viewer
+  namespace: openshift-cnv
+rules:
+- apiGroups: ["operators.coreos.com"]
+  resources: ["clusterserviceversions", "subscriptions", "installplans", "operatorgroups"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["hco.kubevirt.io"]
+  resources: ["hyperconvergeds"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["namespaces"]   # a Role only covers its own namespace; needed to list openshift-cnv in the project selector
+  verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: workshop-operator-viewer
+  namespace: openshift-cnv
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: workshop-operator-viewer
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: workshop-users

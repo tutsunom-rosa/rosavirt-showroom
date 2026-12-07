@@ -62,7 +62,9 @@ Operator Hub から簡単にインストールできます。
 OpenShift Virtualization はすでにデプロイ済みです。
 以下の手順で設定を確認します。
 
-. 左側のバーで *Operators -> Installed Operators* に移動し、上部のバーで *Project: `webmesh-{user}`* を選択します。
+. 左側のバーで *Operators -> Installed Operators* に移動し、上部のバーで *Project: `openshift-cnv`* を選択します。
++
+NOTE: OpenShift Virtualization Operator は `openshift-cnv` Project にインストールされています。このワークショップでは、参加者がこの Project の Operator 情報を参照できるよう、読み取り専用の権限を付与しています。
 . Virtualization Operator を見つけてクリックし、カスタムリソースと API を確認します。
 +
 image::module-1-operators-virt.png[Installed Operators,link=self, window=blank, width=100%]

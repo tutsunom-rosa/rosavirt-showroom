@@ -1,0 +1,37 @@
+# Read-only access to OLM objects across the cluster for the workshop users (module 01).
+# The console's "Installed Operators" page lists ClusterServiceVersions and CatalogSources at the
+# cluster scope; without this the attendees only see "Restricted access".
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: workshop-olm-view
+  labels:
+    workshop: rosavirt
+rules:
+- apiGroups: ["operators.coreos.com"]
+  resources:
+  - clusterserviceversions
+  - catalogsources
+  - subscriptions
+  - installplans
+  - operatorgroups
+  - olmconfigs
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["packages.operators.coreos.com"]
+  resources: ["packagemanifests", "packagemanifests/icon"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: workshop-users-olm-view
+  labels:
+    workshop: rosavirt
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: workshop-olm-view
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: workshop-users
