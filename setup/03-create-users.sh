@@ -11,4 +11,12 @@ users="${users%,}"
 
 rosa create idp -c "$CLUSTER" --type htpasswd --name "$IDP_NAME" --users "$users"
 rosa list idps -c "$CLUSTER"
+
+# Since OpenShift Virtualization 4.2x, live migration is NOT part of the namespace admin role.
+# Put all workshop users in a group and grant kubevirt.io:migrate cluster-wide (module 02 runs in
+# vmexamples-userN, which the attendees create themselves, so a per-namespace binding is not enough).
+oc adm groups new workshop-users --dry-run=client -o yaml | oc apply -f -
+oc adm groups add-users workshop-users $(seq -f 'user%g' 1 "$NUM_USERS")
+oc create clusterrolebinding workshop-users-migrate --clusterrole=kubevirt.io:migrate --group=workshop-users \
+  --dry-run=client -o yaml | oc apply -f -
 echo "It can take a few minutes until the '${IDP_NAME}' button appears on the console login page."
