@@ -1,5 +1,7 @@
 = GUI による仮想マシン管理
 
+include::partial$user-setup.adoc[]
+
 == はじめに
 
 このモジュールでは、OpenShift Virtualization における VM の作成と管理の基本を体験します。テンプレートから仮想マシンを GUI で作成し、プロパティの確認や基本的なカスタマイズ、ライブマイグレーションなどの管理操作を行います。

@@ -1,163 +1,138 @@
 = 宣言的 IaC による仮想マシンの作成自動化
 
+include::partial$user-setup.adoc[]
+
 == はじめに
 
-次に、YAML タブを使って新しい仮想マシンの作成を自動化します。
-これを行うために必要な 2 つのものを用意しています。
+次に、YAML を使って新しい仮想マシンの作成を自動化します。
+これを行うために必要なものは 2 つだけです。
 
-. 目的の OS、基本構成、および必要に応じてデプロイ済みアプリケーションを含む仮想マシンイメージ。
+. 目的の OS と基本構成を含む仮想マシンイメージ。ここでは、OpenShift Virtualization が管理する RHEL 9 のブートソース（ゴールデンイメージ）を使用します。
 . OpenShift に仮想マシンのデプロイ方法を指示する YAML マニフェスト。
 
-WARNING: このラボの完了後は、必ず新しい仮想マシン `winweb03` を *削除* してください。削除しないと、ワークショップの残りの演習に必要なリソースが不足します。
+WARNING: このラボの完了後は、必ず新しい仮想マシン `rhelweb03` を *削除* してください。
 
 [[yaml]]
 == YAML マニフェストを使った仮想マシンの作成
 
-. 上部のバーの *Projects:* ドロップダウンで *windowsmesh-{user}* Project を選択し、正しい Namespace にいることを確認します。
-. 右上の *VirtualMachines -> Create -> With YAML* をクリックします。
-+
-.新しい仮想マシンのページを探す
-image::module-3-create-with-yaml-dropdown.png[Access virtual machine YAML,link=self, window=blank, width=100%]
-+
-. *あらかじめ作成されている YAML を削除* します。
-*以下の YAML テンプレートをコピー/ペースト* します。
+. 左側のバーで *Virtualization -> VirtualMachines* をクリックし、上部のバーの *Project* ドロップダウンで *webmesh-{user}* を選択して、正しい Namespace にいることを確認します。
+. 右上の *Create -> With YAML* をクリックします。
+. *あらかじめ表示されている YAML をすべて削除* し、*以下の YAML をコピー/ペースト* します。
 *Create* をクリックすると、新しい仮想マシンが作成されます。
-+
-.新しい仮想マシンのマニフェスト（作成準備完了）
-image::module-3-paste-yaml-and-create.png[Paste YAML and Create,link=self, window=blank, width=100%]
 +
 [source,yaml,subs="+attributes",role=execute]
 ----
 apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
+  name: rhelweb03
+  namespace: webmesh-{user}
   labels:
-    app: winweb03
-    app.kubernetes.io/part-of: 3-Tier-App
-    vm.kubevirt.io/template.revision: '1'
-    vm.kubevirt.io/template.version: v0.25.0
-  name: winweb03
-  namespace: "windowsmesh-{user}"
+    app: rhelweb03
 spec:
+  runStrategy: Always
   dataVolumeTemplates:
   - apiVersion: cdi.kubevirt.io/v1beta1
     kind: DataVolume
     metadata:
-      name: winweb03
+      name: rhelweb03
     spec:
-      source: # <1>
-        snapshot:
-          name: winweb03-volumesnapshot
-          namespace: default
-        # http:
-        #   url: 'http://s3.us-east.cloud-object-storage.appdomain.cloud/roadshowocpvirt/winweb01.qcow2'
+      sourceRef: # <1>
+        kind: DataSource
+        name: rhel9
+        namespace: openshift-virtualization-os-images
       storage:
         resources:
           requests:
-            storage: 90Gi
-  runStrategy: RerunOnFailure
+            storage: 30Gi
   template:
     metadata:
       labels:
-        app: winnetworking
+        app: rhelweb03
     spec:
       domain:
-        clock:
-          timer:
-            hpet:
-              present: false
-            hyperv: {}
-            pit:
-              tickPolicy: delay
-            rtc:
-              tickPolicy: catchup
-          utc: {}
-        cpu:
+        cpu: # <2>
           cores: 1
-          sockets: 2
+          sockets: 1
           threads: 1
+        memory:
+          guest: 2Gi
         devices:
           disks:
-          - disk:
-              bus: sata
-            name: rootdisk
-          inputs:
-          - bus: usb
-            name: tablet
-            type: tablet
+          - name: rootdisk
+            disk:
+              bus: virtio
+          - name: cloudinitdisk
+            disk:
+              bus: virtio
           interfaces:
-          - masquerade: {}
-            model: e1000e
-            name: default
-        features:
-          acpi: {}
-          apic: {}
-          hyperv:
-            frequencies: {}
-            ipi: {}
-            relaxed: {}
-            reset: {}
-            runtime: {}
-            spinlocks:
-              spinlocks: 8191
-            synic: {}
-            synictimer:
-              direct: {}
-            tlbflush: {}
-            vapic: {}
-            vpindex: {}
-          smm:
-            enabled: true
-        firmware:
-          bootloader:
-            efi: {}
-        machine:
-          type: q35
-        resources:
-          requests:
-            memory: 6Gi
+          - name: default
+            masquerade: {}
+            model: virtio
       networks:
       - name: default
         pod: {}
-      terminationGracePeriodSeconds: 3600
       volumes:
-      - dataVolume:
-          name: winweb03
-        name: rootdisk
+      - name: rootdisk
+        dataVolume:
+          name: rhelweb03
+      - name: cloudinitdisk
+        cloudInitNoCloud: # <3>
+          userData: |
+            #cloud-config
+            user: {vm_user}
+            password: {vm_password}
+            chpasswd:
+              expire: false
+            runcmd:
+            - mkdir -p /var/www/webapp
+            - echo "<h1>Hello from $(hostname -s)</h1>" > /var/www/webapp/index.html
+            - systemd-run --unit=webapp /usr/bin/python3 -m http.server 80 --directory /var/www/webapp
 ----
-<1> 仮想マシンイメージは、インポート済み VM イメージの PVC スナップショットをクローンして提供されます。これが最もパフォーマンスの高い方法です。
+<1> 仮想マシンのディスクは、OpenShift Virtualization が管理する RHEL 9 のブートソース（`rhel9` DataSource）をクローンして作成されます。ストレージがスナップショットに対応している場合、クローンは数秒で完了します。
+<2> CPU やメモリの割り当ても YAML で宣言します。前のモジュールで変更したのと同じ項目です。
+<3> cloud-init で、ログインユーザーの設定と簡単な Web サーバーの起動を行います。VM イメージを作り込まなくても、起動時に構成を自動化できます。
 +
-[.left]
-. 新しい `winweb03` 仮想マシンが 3 つのフェーズを経て起動する様子を確認します。
+. 新しい `rhelweb03` 仮想マシンが起動する様子を確認します。ステータスは次のように変化します。
 +
-.. `WaitingForVolumeBinding` - この VM 用の新しいストレージボリュームが作成されます。
-+
-image::module-3-waitingforvolumebinding.png[winweb03 - Waiting for Volume Binding,link=self, window=blank, width=100%]
-+
-.. `Provisioning` - ターゲットの OpenShift Node の特定、コンピュートリソースの準備、VM イメージのダウンロードを行います。
-+
-image::module-3-provisioning.png[winweb03 - Provisioning,link=self, window=blank, width=100%]
-+
+.. `Provisioning` - ブートソースから、この VM 用のディスク（DataVolume）がクローンされます。
+.. `Starting` - ターゲットの OpenShift ノードが選ばれ、VM が起動します。
 .. `Running` - 仮想マシンが利用可能な状態になります。
 +
-.新しい仮想マシンが実行中になったら削除してください
-image::module-3-running.png[winweb03 - Running,link=self, window=blank, width=100%]
+TIP: *Events* タブを開くと、DataVolume の作成から VM の起動までの流れを確認できます。
+
+[[verify]]
+== 仮想マシンの動作確認
+
+. `rhelweb03` の *Console* タブをクリックし、以下のユーザー名とパスワードでログインします。
++
+* ユーザー名: `{vm_user}`
+* パスワード: `{vm_password}`
++
+NOTE: cloud-init の処理が終わるまで、ログインできない場合があります。その場合は 30 秒ほど待ってから再度お試しください。
++
+. 以下のコマンドを *コピー/ペースト* して、cloud-init で起動した Web サーバーが応答することを確認します。
++
+[,sh,role=execute]
+----
+curl -s localhost
+----
++
+`<h1>Hello from rhelweb03</h1>` と表示されれば成功です。
 
 [[deleting]]
 == 仮想マシンの停止と削除
 
 . ワークショップクラスターのリソースを確保するため、まず仮想マシンを *停止* します。
-.. `winweb03` の画面で *Actions -> Stop* をクリックし、VM が *Stopped* 状態になるのを待ちます。
+.. `rhelweb03` の画面で *Actions -> Stop* をクリックし、VM が *Stopped* 状態になるのを待ちます。
 . VM が停止したら、*削除* します。
 .. *Actions -> Delete* をクリックし、確認ダイアログで *Delete* をクリックしてリソースを解放します。
-+
-.仮想マシンの削除を確認
-image::module-3-vm-deleting.png[winweb03 - Deleting,link=self, window=blank, width=100%]
 
-WARNING: `winweb03` を削除しないと、このワークショップを最後まで完了できない可能性があります。
+WARNING: `rhelweb03` は後のモジュールでは使用しません。必ず削除してください。
 
 [[congratulations]]
 == まとめ
 
-このモジュールでは、YAML マニフェストと VM イメージだけで仮想マシンを作成・削除する手順を体験しました。
+このモジュールでは、YAML マニフェストとブートソースだけで仮想マシンを作成・削除する手順を体験しました。
+同じ YAML を Git で管理すれば、GitOps やパイプラインから VM を自動作成できます。
 お疲れ様でした！次のモジュールに進みましょう。

@@ -7,17 +7,17 @@ nav:
 
 asciidoc:
   attributes:
-    user: sample_username
-    password: sample_password
-    openshift_console_url: https://console-openshift-console.apps.rosa-sample.sample.p1.openshiftapps.com/
-    rosa_openshift_console_url: https://console-openshift-console.apps.rosa-sample.sample.p1.openshiftapps.com/
-    kiali_url: https://kiali-istio-system.apps.rosa-sample.sample.p1.openshiftapps.com/
+    # 参加者ごとに置き換わるプレースホルダ（partials/user-setup.adoc の JavaScript が置換する）
+    user: userXX
+    # ログイン画面に表示される htpasswd IdP 名（setup/env.sh の IDP_NAME と合わせる）
+    idp_name: workshop
+    # 事前作成の RHEL VM にログインするユーザー（setup/env.sh の VM_PASSWORD と合わせる）
+    vm_user: cloud-user
+    vm_password: rosavirt
+    openshift_console_url: https://console-openshift-console.apps.rosa.prod-zrmm2.phev.p3.openshiftapps.com
+    rosa_openshift_console_url: https://console-openshift-console.apps.rosa.prod-zrmm2.phev.p3.openshiftapps.com
     release-version: master
     page-pagination: true
-    guid: sample_guid
-    vcenter_console: sample_vcenter_console
-    vcenter_full_user: sample_vcenter_full_user
-    vcenter_password: sample_vcenter_password
     page-links:
     - url: https://redhat.com
       text: Red Hat

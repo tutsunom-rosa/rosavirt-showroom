@@ -1,5 +1,7 @@
 = UpLift and Shift の紹介
 
+include::partial$user-setup.adoc[]
+
 *Red Hat OpenShift on AWS で OpenShift Virtualization を活用し、レガシー VM を改善する*
 
 == 前提条件
@@ -45,6 +47,16 @@ VM を Red Hat OpenShift Service on AWS に移行することで、スケーラ�
 Lift and Shift の手軽さとモダンなクラウドネイティブ機能を組み合わせることで、*OpenShift Virtualization on AWS* は組織のモダナイゼーションを加速します。クラウドとオンプレミス環境にわたって、VM とコンテナアプリケーションを統一的に運用できます。
 
 このラボでは、OpenShift Virtualization を活用して VM を「UpLift（アップリフト）」し、ハイブリッドクラウドインフラストラクチャの可能性を引き出す手順を体験します。チームがより速くイノベーションを起こし、より大きな価値を届けられるようになります。
+
+== このワークショップの環境
+
+このワークショップでは、参加者全員が *1 つの共有 ROSA クラスター* を使用します。
+
+* ROSA クラスターには OpenShift Virtualization がインストール済みで、仮想マシンはベアメタルのワーカーノード上で動作します。
+* 参加者ごとに OpenShift ユーザー `{user}` が用意されています。パスワードは講師から案内します。
+* あなた専用の Project `webmesh-{user}` には、Web サーバーとして動作する Red Hat Enterprise Linux (RHEL) 9 の仮想マシン `rhelweb01` と `rhelweb02` が用意されています。
+
+NOTE: 手順中の `{user}` は、ページ上部でユーザー番号を設定すると、ご自身のユーザー名（例: `user5`）に置き換わります。設定はブラウザに保存され、他のページにも引き継がれます。
 
 == 次のステップ
 
