@@ -107,7 +107,9 @@ Route の Annotation を変更して、スティッキーセッションを無�
 |===
 +
 . Web アプリケーションを開いているブラウザタブに戻り、*何度か再読み込み* します。
-`Hello from rhelweb01` と `Hello from rhelweb02` が交互に表示されることを確認します。
+`Hello from rhelweb01` と `Hello from rhelweb02` の両方が表示されることを確認します。
++
+NOTE: OpenShift のルーター（HAProxy）は複数台で冗長化されており、それぞれがラウンドロビンで振り分けるため、きれいに交互になるとは限りません。
 +
 TIP: 表示が切り替わらない場合は、ブラウザのプライベートウィンドウで URL を開き直してください。
 

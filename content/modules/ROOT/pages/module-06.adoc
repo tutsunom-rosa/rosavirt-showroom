@@ -69,9 +69,9 @@ spec:
 curl -sI -m 5 https://www.google.com | head -n 1
 ----
 +
-今度は何も表示されずに、約 5 秒でコマンドが終了します。インターネットへの Egress 接続がブロックされました。
+今度は何も表示されません（コマンドが戻るまで 20 秒ほどかかります）。インターネットへの Egress 接続がブロックされました。
 +
-TIP: エラーメッセージを確認したい場合は、`-s` を外して `curl -I -m 5 https://www.google.com` を実行してください。名前解決（DNS）を含むすべての送信通信がブロックされているため、`Resolving timed out` などのエラーになります。
+TIP: エラーメッセージを確認したい場合は、`-s` を外して `curl -I -m 5 https://www.google.com` を実行してください。名前解決（DNS）を含むすべての送信通信がブロックされているため、`curl: (28) Resolving timed out after 5000 milliseconds` のようなエラーになります。
 +
 . Egress をブロックしても、外部からの Web アクセス（Ingress）には影響しません。
 前のモジュールで開いた Web アプリケーションのタブを再読み込みし、引き続き表示されることを確認します。
