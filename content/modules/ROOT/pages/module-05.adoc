@@ -1,5 +1,7 @@
 = ロードバランシングの簡易構成
 
+include::partial$user-setup.adoc[]
+
 == はじめに
 
 多くのシステムでは、仮想マシンのロードバランシングには通常、複数のツールと構成が必要です。
@@ -15,7 +17,7 @@
 * [ ] ヘルスチェックのタイムアウトとインターバルの構成
 
 OpenShift はネットワーキングとロードバランシングを大幅に簡素化します。
-このモジュールでは、OpenShift を離れることなく、これらすべてを実現します。
+このモジュールでは、OpenShift を離れることなく、`rhelweb01` と `rhelweb02` で動いている Web サーバーをロードバランシングし、インターネットに公開します。
 
 [[setupservice]]
 == Service による内部ロードバランシングの設定
@@ -25,33 +27,45 @@ Service は Label Selector によってリソースを識別し、トラフィ�
 Label は仮想マシンを含むあらゆる OpenShift リソースに適用でき、リソースの識別とグループ化に使用されます。
 ここでは、Service を作成し、仮想マシンに付与された Label を使ってロードバランシング対象の仮想マシンを特定します。
 
-. 左側のバーで *Virtualization -> VirtualMachines* をクリックし、上部のバーで *Project: `windowsmesh-{user}`* を選択します。
-. Service がロードバランシング対象を特定するための Label を確認するには、*`winweb01`* 仮想マシンをクリックします。
-*YAML タブ* をクリックし、*「app: winmesh」を検索* します。
-通常 186 行目付近にあります。
-これは両方の仮想マシンに割り当てられた任意の Label です。
+. 左側のバーで *Virtualization -> VirtualMachines* をクリックし、上部のバーで *Project: `webmesh-{user}`* を選択します。
+. Service がロードバランシング対象を特定するための Label を確認するには、*`rhelweb01`* 仮想マシンをクリックします。
+*YAML タブ* をクリックし、エディタ内で *Ctrl + F*（Mac の場合は *Cmd + F*）を押して *`app: webmesh` を検索* します。
+`spec.template.metadata.labels` に設定されたこの Label は、`rhelweb01` と `rhelweb02` の両方に付与されています。
 +
-.仮想マシンインスタンスの Label を確認
-image::module-4-find-vm-app-label.png[Find VM label app=winmesh,link=self, window=blank, width=100%]
+[,yaml]
+----
+  template:
+    metadata:
+      labels:
+        app: webmesh
+----
 +
 . コンソール左側で *Networking -> Services* を展開し、右上の *Create Service* をクリックします。
+. 表示された YAML を *すべて削除* し、以下の YAML を *コピー/ペースト* して、左下の *Create* をクリックします。
 +
-.Service の作成を開始
-image::module-4-create-service.png[Create Service button,link=self, window=blank, width=100%]
+[source,yaml,subs="+attributes",role=execute]
+----
+apiVersion: v1
+kind: Service
+metadata:
+  name: webmesh
+  namespace: webmesh-{user}
+spec:
+  selector:
+    app: webmesh # <1>
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80 # <2>
+----
+<1> この Label を持つ仮想マシンがロードバランシングの対象になります。
+<2> VM 内の Web サーバーが待ち受けているポートです。
 +
-. 仮想マシン間でロードバランシングするように Service を変更します。
-.. 4 行目で *name:* を `winmesh` に変更します。
-.. 8 行目を `app: winmesh` に変更します。
-.. 12 行目の *targetPort:* の値を `80` に変更し、左下の *「Create」をクリック* します。
+. *Pods タブ* をクリックし、2 台の仮想マシン（`virt-launcher-rhelweb01-xxxxx` と `virt-launcher-rhelweb02-xxxxx`）がすでに Service に登録されていることを確認します。
 +
-.Service 構成の変更
-image::module-4-create-service-yaml.png[Create Service YAML,float="none",align="left",link=self, window=blank, width=100%]
+NOTE: OpenShift Virtualization では、各 VM は `virt-launcher` という Pod の中で動作します。そのため、Pod と同じ仕組み（Service、Route、NetworkPolicy など）を VM にもそのまま適用できます。
 +
-. *Pods タブ* をクリックし、2 台の `winweb` 仮想マシンがすでに Service オブジェクトに登録されていることを確認します。
-これにより、OpenShift クラスター内のアプリケーションは、winmesh Service（ロードバランサー）を通じてこれらの仮想マシンにアクセスできるようになります。
-+
-.Label Selector で識別された Pod の確認
-image::module-4-pods-in-service.png[Pods in Service,float="none",align="left",link=self, window=blank, width=100%]
+これにより、OpenShift クラスター内のアプリケーションは、`webmesh` Service（ロードバランサー）を通じてこれらの仮想マシンにアクセスできるようになります。
 
 [[routes]]
 == ロードバランシングへの外部アクセスの設定
@@ -60,45 +74,46 @@ OpenShift は、Kubernetes の初期に Route の概念を初めて導入しま�
 Route を使って、内部 Service（ロードバランサー）を通じて仮想マシンへの外部アクセスを提供します。
 
 . 左側で *Networking -> Routes* をクリックし、*Create Route* をクリックします。
-+
-.Route の作成を開始
-image::module-4-create-route.png[Create Route,float="none",align="left",link=self, window=blank, width=100%]
-+
 . フォームを使って Route を作成します。
-.. *name:* フィールドに `winmesh` と入力します。
-.. *Service* の下のドロップダウンボックスをクリックし、先ほど作成した `winmesh` Service を選択します。
-.. *Target port* の下のドロップダウンボックスをクリックし、ポート `80` を選択します。
+.. *Name* フィールドに `webmesh` と入力します。
+.. *Service* の下のドロップダウンボックスをクリックし、先ほど作成した `webmesh` Service を選択します。
+.. *Target port* の下のドロップダウンボックスをクリックし、ポート `80 -> 80 (TCP)` を選択します。
 .. *Secure Route* チェックボックスにチェックを入れます。
 .. *TLS termination* で `Edge` を選択します。
 .. *Insecure traffic* で `Redirect` を選択します。
 .. 最後に、左下の *Create* をクリックします。
-+
-.完成した Route
-image::module-4-create-route-form.png[Create Route form,float="none",align="left",link=self, window=blank, width=100%]
-image::module-4-create-route-form1.png[Create Route form,float="none",align="left",link=self, window=blank, width=100%]
-+
 . Route をテストします。
-中央右側の *Location* セクションを見つけます。
-*リンクをクリックして、ロードバランシングされた仮想マシンを表示します。*
+Route の詳細画面の *Location* セクションにある *URL をクリック* します。
+. 新しいブラウザタブが開き、`Hello from rhelweb01`（または `rhelweb02`）と表示されます。
+VM 上の Web サーバーが、HTTPS でインターネットに公開されました。
+
+[[balancing]]
+== ロードバランシングの確認
+
+ブラウザを何度か再読み込みしても、表示される VM 名は変わらないはずです。
+Route は OpenShift 内部の HAProxy によって実装されており、デフォルトでは Cookie に基づくスティッキーセッションが有効になっているためです。
+
+Route の Annotation を変更して、スティッキーセッションを無効にし、リクエストごとに VM を切り替えるようにしてみましょう。
+
+. 左側で *Networking -> Routes* をクリックし、`webmesh` Route をクリックします。
+. 右上の *Actions -> Edit annotations* をクリックします。
+. *Add more* をクリックして、以下の 2 つの Annotation を追加し、*Save* をクリックします。
 +
-.インターネット経由でアクセス可能なアプリケーション
-image::module-4-test-route.png[Test Route,float="none",align="left",link=self, window=blank, width=100%]
+[cols="1,1",options="header"]
+|===
+|KEY |VALUE
+|`haproxy.router.openshift.io/disable_cookies` |`true`
+|`haproxy.router.openshift.io/balance` |`roundrobin`
+|===
 +
-. 新しいブラウザウィンドウが開き、Web アプリケーションにアクセスします。
+. Web アプリケーションを開いているブラウザタブに戻り、*何度か再読み込み* します。
+`Hello from rhelweb01` と `Hello from rhelweb02` が交互に表示されることを確認します。
 +
-image:module-4-web-application.png[Web Application,float="none",align="left",link=self, window=blank, width=100%]
-+
-. Route は OpenShift 内部の HAProxy によって実装されています。
-デフォルトでは、Cookie に基づくスティッキーセッションが有効です。
-必要に応じて、Cookie とスティッキーセッションを無効にするよう Route を更新できます。
-+
-[,sh,role=execute]
-----
-oc annotate route winmesh haproxy.router.openshift.io/disable_cookies='true' -n windowsmesh-{user}
-----
+TIP: 表示が切り替わらない場合は、ブラウザのプライベートウィンドウで URL を開き直してください。
 
 [[congratulations]]
 == まとめ
 
 このモジュールでは、Kubernetes の Service による内部ロードバランシングと、OpenShift の Route によるインターネット公開を体験しました。
+冒頭のチェックリストにあった DNS レコードの作成、TLS 証明書、ロードバランサーへの VM の登録は、OpenShift が自動で処理しています。VM に readinessProbe を設定すれば、ヘルスチェックも同じ仕組みで行えます。
 お疲れ様でした！時間に余裕がある方は、オプションの次のモジュールにもチャレンジしてみてください。

@@ -1,3 +1,28 @@
+= UpLift and Shift ハンズオン（ROSA 共有クラスター / RHEL VM 版）
+
+RHDP の「UpLift and Shift」カタログアイテムが使えない場合の代替（Plan B）です。
+
+* RHDP の「NetApp Trident protect: Hands-on DR of OpenShift Containers and VMs」で払い出した ROSA クラスターを、複数ユーザーで共有する構成に改造して使います。
+* ベアメタルのワーカーノード（デフォルト: m5.metal x 3）を追加し、VM はハードウェア仮想化（KVM）で動かします。
+* 参加者ごとに `user1` .. `userN` と Project `webmesh-userN` を用意し、RHEL 9 の Web サーバー VM `rhelweb01` / `rhelweb02` を事前に作成します（元の Windows VM の代わり）。
+
+== 環境の準備
+
+link:setup/README.adoc[setup/README.adoc] を参照してください。
+
+== ガイドの配布
+
+GitHub Pages で公開し、参加者には `?user=userN` を付けた URL を案内します。
+
+----
+https://tutsunom-rosa.github.io/rosavirt-showroom/modules/index.html?user=user5
+----
+
+URL にパラメータを付けなくても、各ページ上部のフォームでユーザー番号を設定できます。
+設定はブラウザに保存され、手順中の `userXX` がそのユーザー名に置き換わります（`content/modules/ROOT/partials/user-setup.adoc`）。
+
+OpenShift ユーザーのパスワードはガイドには載せず、当日に別途案内してください。
+
 == 日本語化の方法
 ラボ環境のbastionへSSHログイン後、以下のコマンドで翻訳スクリプトを実行ください。
 

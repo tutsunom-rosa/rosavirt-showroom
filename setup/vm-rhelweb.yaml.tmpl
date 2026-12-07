@@ -1,0 +1,120 @@
+# Pre-provisioned RHEL 9 web VM for each workshop user.
+# Placeholders (__NAME__, __NAMESPACE__, __VM_PASSWORD__) are replaced by 04-provision-user-envs.sh.
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: __NAME__
+  namespace: __NAMESPACE__
+  labels:
+    app.kubernetes.io/part-of: webmesh
+spec:
+  runStrategy: Always
+  dataVolumeTemplates:
+  - apiVersion: cdi.kubevirt.io/v1beta1
+    kind: DataVolume
+    metadata:
+      name: __NAME__
+    spec:
+      sourceRef:
+        kind: DataSource
+        name: rhel9
+        namespace: openshift-virtualization-os-images
+      storage:
+        resources:
+          requests:
+            storage: 30Gi
+  template:
+    metadata:
+      labels:
+        app: webmesh
+        kubevirt.io/domain: __NAME__
+    spec:
+      domain:
+        cpu:
+          cores: 1
+          sockets: 1
+          threads: 1
+        memory:
+          guest: 2Gi
+        devices:
+          disks:
+          - name: rootdisk
+            disk:
+              bus: virtio
+          - name: cloudinitdisk
+            disk:
+              bus: virtio
+          interfaces:
+          - name: default
+            masquerade: {}
+            model: virtio
+          rng: {}
+      networks:
+      - name: default
+        pod: {}
+      volumes:
+      - name: rootdisk
+        dataVolume:
+          name: __NAME__
+      - name: cloudinitdisk
+        cloudInitNoCloud:
+          userData: |
+            #cloud-config
+            user: cloud-user
+            password: __VM_PASSWORD__
+            chpasswd:
+              expire: false
+            write_files:
+            - path: /usr/local/bin/webapp.py
+              permissions: '0755'
+              content: |
+                #!/usr/bin/python3
+                # Tiny web app: shows which VM served the request. No caching, no 304.
+                import datetime
+                import http.server
+                import socket
+
+                HOST = socket.gethostname().split('.')[0]
+
+                class Handler(http.server.BaseHTTPRequestHandler):
+                    def _page(self):
+                        now = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                        return ('<!DOCTYPE html><html><head><meta charset="utf-8">'
+                                '<title>UpLift and Shift</title></head>'
+                                '<body style="font-family:sans-serif;text-align:center;margin-top:8%">'
+                                '<h1 style="color:#ee0000">Hello from ' + HOST + '</h1>'
+                                '<p>Red Hat Enterprise Linux VM on OpenShift Virtualization (ROSA)</p>'
+                                '<p style="color:#6a6e73">' + now + '</p>'
+                                '</body></html>').encode('utf-8')
+
+                    def _send(self, body):
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'text/html; charset=utf-8')
+                        self.send_header('Cache-Control', 'no-store')
+                        self.send_header('Content-Length', str(len(body)))
+                        self.end_headers()
+                        return body
+
+                    def do_GET(self):
+                        self.wfile.write(self._send(self._page()))
+
+                    def do_HEAD(self):
+                        self._send(self._page())
+
+                http.server.ThreadingHTTPServer(('', 80), Handler).serve_forever()
+            - path: /etc/systemd/system/webapp.service
+              content: |
+                [Unit]
+                Description=UpLift and Shift sample web app
+                After=network-online.target
+                Wants=network-online.target
+
+                [Service]
+                ExecStart=/usr/local/bin/webapp.py
+                Restart=always
+
+                [Install]
+                WantedBy=multi-user.target
+            runcmd:
+            - systemctl daemon-reload
+            - systemctl enable --now webapp.service

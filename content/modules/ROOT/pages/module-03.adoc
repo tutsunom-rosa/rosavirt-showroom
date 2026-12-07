@@ -1,5 +1,7 @@
 = 宣言的 IaC による VM リソースの自動化
 
+include::partial$user-setup.adoc[]
+
 == はじめに
 
 OpenShift と Kubernetes の利点の一つは、構成が宣言的な YAML マニフェストで管理されることです。
@@ -8,85 +10,70 @@ OpenShift 上で動作する VM の構成も同様です。
 
 このモジュールでは、あらゆる IaC システムで容易に採用できる手法を使って、VM に割り当てる CPU リソースを増やします。
 
-[[start_vms]]
-== 仮想マシンの起動
-
-このモジュール以降で使用する 3 台の Windows VM はまだ停止しています。まずこれらを起動しましょう。
-
-. 左側のバーで *Virtualization -> VirtualMachines* をクリックし、上部のバーで *Project `windowsmesh-{user}`* を選択します。
-. `database`、`winweb01`、`winweb02` の 3 台の VM が *Stopped* 状態であることを確認します。
-. 各 VM の右側のメニュー（&#8942;）から *Start* を選択し、3 台すべてを起動します。
-. 3 台すべてが *Running* 状態になるまで待ちます。
-
-NOTE: Windows VM の起動には 1〜2 分かかる場合があります。
-
 [[validating]]
 == 初期 CPU コア数の確認
 
-.  変更対象の VM を見つけるには、左側のバーで *Virtualization -> VirtualMachines をクリック* します。
-上部のバーで *Project `windowsmesh-{user}`* を選択します。
-+
-.`winweb01` 仮想マシンの特定
-image::module-2-find-winweb01-vm.png[Find winweb01 VM,width=50%,link=self, window=blank]
-+
-.  *`winweb01` VM をクリック* します。
-*Overview* タブの CPU | Memory セクションを確認します。
-+
-.VM の CPU およびメモリ消費量
-image::module-2-winweb01-cpu-ram.png[winweb01 CPU and RAM,link=self, window=blank, width=100%]
-+
-. `winweb01` コンソールの PowerShell でコア数を確認します。
+. 変更対象の VM を見つけるには、左側のバーで *Virtualization -> VirtualMachines をクリック* します。
+上部のバーで *Project `webmesh-{user}`* を選択します。
+. *`rhelweb01` VM をクリック* します。
+*Overview* タブの *CPU | Memory* の表示を確認します。1 CPU、2 GiB メモリが割り当てられています。
+. `rhelweb01` のコンソールにログインして、OS から見えるコア数を確認します。
 .. *Console タブ* をクリックし、*黒いコンソールボックス* をクリックして VM コンソールへの入力を有効にします。
-.. *`15` を入力* して PowerShell を起動します。
+.. `login:` プロンプトが表示されたら、以下のユーザー名とパスワードでログインします。
 +
-.Microsoft `SConfig` へのアクセス
-image::module-5-powershell-01.png[SConfig,link=self, window=blank, width=100%]
+* ユーザー名: `{vm_user}`
+* パスワード: `{vm_password}`
 +
-.. 以下のコマンドをクリップボードに *コピー* します。
+TIP: プロンプトが表示されない場合は、コンソール内で *Enter* キーを押してください。
 +
-[,powershell,subs="attributes",role=execute]
+.. 以下のコマンドをクリップボードに *コピー* し、コンソール上部の *Paste* ボタンを使って VM コンソールに貼り付けて実行します。
++
+[,sh,role=execute]
 ----
-Get-CimInstance -ClassName win32_processor | Select NumberofCores
-----
-+
-参考として、Windows 仮想マシンの物理メモリは以下のコマンドで確認できます。
-+
-[,powershell]
-----
-(Get-CimInstance Win32_PhysicalMemory | Measure-Object -Property capacity -Sum).sum /1gb
+nproc; lscpu | grep -E '^(CPU\(s\)|Socket|Core|Thread)'
 ----
 +
-. *Paste ボタン* を使って VM コンソールに貼り付けます。
+CPU が 1 つであることを確認します。
 +
-.IaC 再構成前のコア数を確認するためのコンソールアクセス
-image::module-2-winweb01-numcores-1.png[winweb01 numcores 1,link=self, window=blank, width=100%]
+参考として、VM のメモリ容量は以下のコマンドで確認できます。
++
+[,sh]
+----
+free -h
+----
 
 [[increasing]]
 == CPU コア数の増加
 
-. IaC を使って CPU コア数を増やすには、*YAML タブをクリック* し、`cpu` が見つかるまでスクロールします。
-約 190 行目で、`cores` の値を *1 から 2 に変更* します。
+. IaC を使って CPU コア数を増やすには、*YAML タブをクリック* します。
+. エディタ内をクリックしてから *Ctrl + F*（Mac の場合は *Cmd + F*）を押し、`cores` を検索します。
+`spec.template.spec.domain.cpu` の下にある `cores` の値を *1 から 2 に変更* します。
++
+[,yaml]
+----
+        cpu:
+          cores: 2
+          sockets: 1
+          threads: 1
+----
++
 . *Save* をクリックします。
+. CPU コア数の変更を反映するには、VM の再起動が必要です。
+画面右上の *Actions -> Restart* をクリックし、確認ダイアログが表示された場合は *Restart* をクリックします。
+. `rhelweb01` VM が再び *Running* 状態になるのを待ちます。
+*Overview* タブの CPU 表示が *2 CPU* に変わっていることを確認します。
+. `rhelweb01` のコンソールで、OS から見えるコア数を確認します。
+.. *Console* タブをクリックし、先ほどと同じユーザー名とパスワードでログインします。
+.. 以下のコマンドを *コピー/ペースト* して実行します。
 +
-.YAML 編集によるコア数の変更
-image::module-2-winweb01-cpu-2-cores.png[winweb01 CPU 2 cores,link=self, window=blank, width=100%]
-+
-. winweb01 VM を再起動するには、*円形の矢印* &circlearrowright; をクリックします。
-. `winweb01` VM の再起動を待ちます。
-. `winweb01` コンソールの PowerShell でコア数を確認します。
-.. *Console* タブをクリックし、黒いコンソールボックスをクリックして VM コンソールへの入力を有効にします。
-.. 先ほどと同様に、メニューで *15* を入力して PowerShell を起動します。
-.. 新しいコア数を確認するには、以下のコマンドを *コピー/ペースト* して Paste ボタンで VM コンソールに貼り付けます。
-+
-[,powershell,subs="attributes",role=execute]
+[,sh,role=execute]
 ----
-Get-CimInstance -ClassName win32_processor | Select NumberofCores
+nproc; lscpu | grep -E '^(CPU\(s\)|Socket|Core|Thread)'
 ----
 +
-.CPU 数の実際の変更を確認
-image::module-2-winweb01-numcores-2.png[winweb01 numcores 2,link=self, window=blank, width=100%]
+CPU が 2 つに増えていることを確認します。
 
-NOTE: Infrastructure as Code を使って必要な再起動をトリガーすることもできます。仮想マシンを再構成した後、`virtctl` を実行する Job で仮想マシンを再起動するパイプラインを実装することも可能です。
+NOTE: YAML の変更は、`oc apply` や GitOps（Argo CD）、Ansible などの IaC ツールからも同様に行えます。仮想マシンを再構成した後、`virtctl` を実行する Job で再起動するパイプラインを実装することも可能です。
 
 [[congratulations]]
 == まとめ

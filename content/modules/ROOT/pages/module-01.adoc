@@ -1,5 +1,7 @@
 = ダッシュボード: Operator、マルチテナンシー、リソース使用率
 
+include::partial$user-setup.adoc[]
+
 == はじめに
 
 Red Hat OpenShift Service on AWS (ROSA) は、堅牢で拡張性に優れたマルチテナント対応のアプリケーションプラットフォームです。
@@ -14,10 +16,11 @@ Project（Namespace）がこの機能の中核です。
 
 このワークショップはマルチテナンシーの優れた実例です。
 あなたと他の参加者は、同じ ROSA クラスター上に専用の OpenShift ユーザーと Project を持っています。
-あなたの OpenShift ユーザーには、仮想マシンとアプリケーション専用の 2 つの Namespace へのフルアクセス権があります。
-また、一部の Namespace に対しては限定的なアクセス権が付与されています。
-これらの Project は Web コンソールに表示されます。
-情報収集やネットワーク間の通信に利用されます。
+
+* `webmesh-{user}` : あらかじめ用意された Project です。RHEL の仮想マシン `rhelweb01` と `rhelweb02` が稼働しています。
+* `vmexamples-{user}` : 次のモジュールであなた自身が作成する Project です。
+
+あなたの OpenShift ユーザーは、これらの Project に対してフルアクセス権を持っていますが、他の参加者の Project を見ることはできません。
 
 OpenShift のダッシュボードは、クラスター全体（特にクラスター上で動作する仮想マシン）のあらゆる情報を集約する堅牢で設定可能なツールです。
 ここで、それらのダッシュボードを確認してみましょう。
@@ -26,7 +29,6 @@ OpenShift のダッシュボードは、クラスター全体（特にクラス�
 
 ワークショップ環境は共有の ROSA クラスター上にあります。
 他の参加者も同じクラスターを使用しているため、OpenShift の内部動作へのアクセスは制限されています。
-あなたのユーザーでは見えない OpenShift の重要な機能については、このワークショップガイドで説明とスクリーンショットを提供します。
 このきめ細かなアクセス制御こそ、OpenShift の強力なマルチテナンシーの表れです。
 1 つの OpenShift クラスター上で多数の Project を互いに干渉することなく実行できます。
 
@@ -36,14 +38,13 @@ TIP: 通常のノート PC をお使いの場合、フルスクリーンでの�
 
 . *{rosa_openshift_console_url}[OpenShift Console^] を開きます*。
 新しいブラウザタブが開きます。
-. ROSA はオプションで Amazon Cognito（Web およびモバイルアプリ向けのアイデンティティプラットフォーム）との統合をサポートしています。
-*Cognito をクリックします*。
+. ログイン画面には、ログイン方法（Identity Provider）の選択肢が表示されます。
+*`{idp_name}` をクリックします*。
 +
-image::module-1-console-login.png[Console Login,link=self, window=blank, width=100%]
+NOTE: ROSA では、htpasswd のほかに GitHub、Google、LDAP、OpenID Connect（Amazon Cognito など）といった Identity Provider を利用できます。
 +
-. *ユーザー名 `{user}` とパスワード `{password}` を入力します*。
-. デフォルトでは Developer パースペクティブが表示されます。
-Administrator パースペクティブに切り替えます。
+. *ユーザー名 `{user}` と、講師から案内されたパスワードを入力します*。
+. Developer パースペクティブが表示された場合は、Administrator パースペクティブに切り替えます。
 *左上のドロップダウンメニューをクリックし、Administrator を選択します*。
 +
 image::module-1-administrator.png[Administrator perspective,link=self, window=blank, width=100%]
@@ -61,25 +62,12 @@ Operator Hub から簡単にインストールできます。
 OpenShift Virtualization はすでにデプロイ済みです。
 以下の手順で設定を確認します。
 
-. Installed Operators ページに移動し、Virtualization Operator を見つけます。
-Virtualization Operator をクリックして、カスタムリソースと API を確認します。
+. 左側のバーで *Operators -> Installed Operators* に移動し、上部のバーで *Project: `webmesh-{user}`* を選択します。
+. Virtualization Operator を見つけてクリックし、カスタムリソースと API を確認します。
 +
 image::module-1-operators-virt.png[Installed Operators,link=self, window=blank, width=100%]
 +
 image::module1-virt-operator.png[OpenShift Virtualization Operator,link=self, window=blank, width=100%]
-
-////
-== Migration Toolkit for Virtualization
-
-Migration Toolkit for Virtualization Operator は、OpenShift Console に「Migration」タブを作成します。
-ここで、VM の移行元となる VMware クラスター（Provider）への接続設定と移行ジョブ（Plan）の作成を行います。
-
-. *Installed Operators* ページに戻り、`Migration` を検索します。
-Migration Toolkit for Virtualization Operator を確認します。
-このツールキットはすでにデプロイ済みです。
-+
-image::module-1-mtv-operator.png[MTV Operator,link=self, window=blank, width=100%]
-////
 
 [[resourceutilization]]
 == リソース使用率
@@ -88,19 +76,16 @@ image::module-1-mtv-operator.png[MTV Operator,link=self, window=blank, width=100
 OpenShift は、クラスター上で実行するすべての VM に対してダッシュボードを自動生成するため、これを手軽に実現できます。
 リソースメトリクスは時系列データベースに保存され、様々な時点での使用率を確認できます。また、独自のダッシュボードで表示したい場合はエクスポートも可能です。
 
-. windowsmesh-{user} Project の仮想マシン一覧を表示します。
+. `webmesh-{user}` Project の仮想マシン一覧を表示します。
 左側のバーで *Virtualization -> VirtualMachines をクリック* します。
-次に、上部のバーで *Project: `windowsmesh-{user}` を選択* します。
+次に、上部のバーで *Project: `webmesh-{user}` を選択* します。
+. `rhelweb01` と `rhelweb02` の 2 台の VM が *Running* 状態であることを確認します。
+. *rhelweb01* VM をクリックして、VM の Overview を表示します。
 +
-image::module-1-virtual-machines.png[Virtualization VirtualMachines]
+OS（Red Hat Enterprise Linux 9）、IP アドレス、稼働しているノード、CPU / メモリ / ストレージの使用率などが表示されます。
+. *「Metrics」タブをクリック* して、この VM のリソース使用率情報（CPU、メモリ、ストレージ、ネットワーク）を確認します。
 +
-. *winweb01* VM をクリックして、VM の Overview を表示します。
-+
-image::module-1-virtual-machine-list.png[Virtual Machines List,link=self, window=blank, width=100%]
-+
-*「Metrics」タブをクリック* して、この VM のリソース使用率情報を確認します。
-+
-image::module-1-virtual-machine-metrics.png[Virtual Machine Metrics,link=self, window=blank, width=100%]
+TIP: 表示期間（例: 5 分、1 時間）はグラフ上部のドロップダウンで変更できます。
 
 [[congratulations]]
 == まとめ

@@ -1,0 +1,68 @@
+= Plan B 環境の準備手順
+
+RHDP「NetApp Trident protect: Hands-on DR of OpenShift Containers and VMs」の ROSA（HCP）クラスターを、
+20 名程度で共有するハンズオン環境に改造する手順です。
+
+== 前提
+
+* 作業場所: Trident 環境の bastion（`ssh rosa@bastion.<guid>.<sandbox>.opentlc.com`）
+* `oc` に cluster-admin でログイン済みであること（`oc whoami`）
+* `rosa` CLI にログイン済みであること（`rosa whoami`）。マシンプールと IdP の作成に使います。
+* `aws` CLI がサンドボックスアカウントの認証情報で使えること（vCPU クォータの確認に使います）
+* `jq`
+
+設定値は `env.sh` にまとめています。必要に応じて環境変数で上書きしてください（例: `NUM_USERS=22 ./04-provision-user-envs.sh`）。
+
+[cols="1,1,3",options="header"]
+|===
+|変数 |デフォルト |説明
+|`CLUSTER` |`prod-zrmm2` |ROSA クラスター名
+|`NUM_USERS` |`25` |作成するユーザー数（参加者 20 名 + 予備）
+|`IDP_NAME` |`workshop` |ログイン画面に表示される htpasswd IdP 名（ガイドの `idp_name` 属性と合わせる）
+|`METAL_INSTANCE_TYPE` |`m5.metal` |ベアメタルワーカーのインスタンスタイプ
+|`METAL_REPLICAS` |`3` |ベアメタルワーカーの台数
+|`VM_PASSWORD` |`rosavirt` |RHEL VM の `cloud-user` のパスワード（ガイドの `vm_password` 属性と合わせる）
+|`USER_PASSWORD` |（必須） |`user1`..`userN` 共通のパスワード。14 文字以上、大文字・小文字・数字または記号を含むこと
+|===
+
+== 手順
+
+[source,bash]
+----
+git clone https://github.com/tutsunom-rosa/rosavirt-showroom.git
+cd rosavirt-showroom/setup
+
+# 1. ベアメタルのマシンプールを追加（Ready まで 15〜30 分程度）
+./01-add-metal-machinepool.sh
+
+# 2. KubeVirt のソフトウェアエミュレーションを無効化（ベアメタルノードが Ready になってから）
+./02-disable-emulation.sh
+
+# 3. user1..userN を作成
+export USER_PASSWORD='...'
+./03-create-users.sh
+
+# 4. ユーザーごとの Project と RHEL VM（rhelweb01/02）を作成
+./04-provision-user-envs.sh
+
+# 5. 全 VM の起動と Web アプリの応答を確認
+./05-check.sh
+----
+
+当日の前に、いずれかのユーザー（例: `user1`）でコンソールにログインし、ガイドを最後まで通しで確認してください。
+
+== 後片付け
+
+[source,bash]
+----
+./99-cleanup.sh
+----
+
+ユーザーの Project、IdP、ベアメタルのマシンプールを削除します。環境ごと削除する場合は、RHDP のカタログ画面からサービスを削除してください。
+
+== 補足
+
+* ベアメタル 1 台あたりの目安: m5.metal は 96 vCPU / 384 GiB。1 ユーザーあたり最大 4 台（rhelweb01/02、モジュール 02 の fedora01、モジュール 04 の rhelweb03）x 2 GiB なので、25 ユーザーでも 2 台で収まります。3 台にするのは、ライブマイグレーションの移行先と余裕を確保するためです。
+* HCP のマシンプールは単一 AZ です。サブネットを指定したい場合は `SUBNET=subnet-xxxx ./01-add-metal-machinepool.sh` を使ってください。
+* `02-disable-emulation.sh` は、エミュレーションが HCO の `kubevirt.kubevirt.io/jsonpatch` Annotation で設定されている前提です。別の方法で設定されている場合は、内容を表示して終了します。
+* VM のディスクは `openshift-virtualization-os-images/rhel9` の DataSource からクローンします。`04-provision-user-envs.sh` は、この DataSource が Ready でない場合に停止します。

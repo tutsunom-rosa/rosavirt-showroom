@@ -1,0 +1,60 @@
+////
+各ページの先頭で include する。
+手順中の "userXX"（antora.yml の user 属性）を、参加者のユーザー名に置き換える。
+ユーザー名は URL の ?user=userN か、下のフォームで設定し、ブラウザの localStorage に保存する。
+////
+[TIP]
+====
+++++
+<span id="rv-user-msg">講師から割り当てられたユーザー番号を入力すると、手順中の <code>userXX</code> がご自身のユーザー名に置き換わります。</span>
+<span style="white-space:nowrap">ユーザー番号: <input id="rv-user-num" type="number" min="1" max="99" style="width:4.5em"> <button id="rv-user-btn" type="button">設定</button></span>
+++++
+====
+
+++++
+<script>
+(function () {
+  var KEY = 'rosavirt-showroom-user';
+  var TOKEN = 'userXX';
+  try {
+    var q = new URLSearchParams(window.location.search).get('user');
+    if (q && /^user[0-9]+$/.test(q)) { localStorage.setItem(KEY, q); }
+  } catch (e) {}
+  var user = null;
+  try { user = localStorage.getItem(KEY); } catch (e) {}
+
+  function replaceText(root) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    while (walker.nextNode()) { nodes.push(walker.currentNode); }
+    nodes.forEach(function (n) {
+      if (n.nodeValue.indexOf(TOKEN) !== -1) { n.nodeValue = n.nodeValue.split(TOKEN).join(user); }
+    });
+  }
+
+  function init() {
+    var msg = document.getElementById('rv-user-msg');
+    var num = document.getElementById('rv-user-num');
+    var btn = document.getElementById('rv-user-btn');
+    if (!msg || !num || !btn) { return; }
+    if (user) {
+      replaceText(document.querySelector('article.doc') || document.body);
+      msg.innerHTML = 'このガイドは <strong>' + user + '</strong> 用に表示しています。番号を変更する場合は再設定してください。';
+      num.value = user.replace('user', '');
+    }
+    var apply = function () {
+      var v = parseInt(num.value, 10);
+      if (v > 0) {
+        var url = new URL(window.location.href);
+        url.searchParams.set('user', 'user' + v);
+        window.location.href = url.toString();
+      }
+    };
+    btn.addEventListener('click', apply);
+    num.addEventListener('keydown', function (e) { if (e.key === 'Enter') { apply(); } });
+  }
+
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
+})();
+</script>
+++++

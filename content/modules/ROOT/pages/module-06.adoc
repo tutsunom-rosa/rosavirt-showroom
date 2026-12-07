@@ -1,5 +1,7 @@
 = （オプション）ネットワーク Egress ファイアウォール
 
+include::partial$user-setup.adoc[]
+
 NOTE: このモジュールはオプションです。時間に余裕がある方はチャレンジしてみてください。
 
 == はじめに
@@ -11,84 +13,75 @@ NOTE: このモジュールはオプションです。時間に余裕がある�
 実際の環境では、アウトバウンドプロキシ/VLAN/ファイアウォールでこの課題を解決しますが、これらのソリューションは高コストで実装が複雑になりがちです。
 ここでは、OpenShift Virtualization を使って、わずか数クリックでセキュリティレイヤーを追加できることを示します。
 
-このモジュールでは、OpenShift に組み込まれたクラウドネイティブ機能を使って、Windows 仮想マシンからインターネットへの Egress アクセスをブロックするテストを行います。
+このモジュールでは、OpenShift に組み込まれた NetworkPolicy を使って、RHEL 仮想マシンからインターネットへの Egress アクセスをブロックするテストを行います。
 
 [[access]]
-== Windows 仮想マシンからのインターネットアクセス
+== RHEL 仮想マシンからのインターネットアクセス
 
-. *VirtualMachines* をクリックし、*winweb01* をクリックしてから *Console タブ* をクリックします。
-Windows 仮想マシンの管理インターフェースにすでにログインしています。
+. 左側のバーで *Virtualization -> VirtualMachines* をクリックし、*Project: `webmesh-{user}`* の *rhelweb01* をクリックしてから *Console タブ* をクリックします。
+. ログインしていない場合は、以下のユーザー名とパスワードでログインします。
 +
-.`winweb01` 仮想マシンのコンソールを開く
-image::module-5-winweb01-console.png[Windows virtual machine console,link=self, window=blank, width=100%]
-
-. *`15` と入力* して *Enter* キーを押し、PowerShell を起動します。
+* ユーザー名: `{vm_user}`
+* パスワード: `{vm_password}`
 +
-.PowerShell の起動
-image::module-5-powershell-01.png[Powershell Activation,link=self, window=blank, width=100%]
+. 以下のコマンドを *コピー* し、*Paste ボタン* で仮想マシンコンソールに貼り付けて実行します。
 +
-. 以下のコマンドを *コピー* し、*Paste ボタン* で仮想マシンコンソールに貼り付けます。
-仮想マシンコンソールをクリックして *Enter* キーを押します。
-接続が成功し、`StatusCode: 200` と表示されることを確認します。
-+
-[,console,subs="attributes",role=execute]
+[,sh,role=execute]
 ----
-curl google.com -UseBasicParsing -TimeoutSec 1 | findstr StatusCode
+curl -sI -m 5 https://www.google.com | head -n 1
 ----
 +
-.PowerShell cURL 成功: `StatusCode: 200`
-image::module-5-powershell-curl-success.png[Powershell cURL success,link=self, window=blank, width=100%]
+接続が成功し、`HTTP/2 200` のようなステータス行が表示されることを確認します。
 
 [[policy]]
 == Egress をブロックする NetworkPolicy の実装
 
-. 左側で *Networking -> NetworkPolicies -> Create NetworkPolicy* をクリックします。
-+
-.NetworkPolicy の作成を開始
-image::module-5-netpol-create.png[Create NetworkPolicy,link=self, window=blank, width=100%]
-+
-. YAML View ラジオボタンを選択します。
-+
-.YAML マニフェストを使った NetworkPolicy の作成
-image::module-5-netpol-complete.png[NetworkPolicy Complete,link=self, window=blank, width=100%]
-+
-. サンプル YAML を以下の NetworkPolicy に置き換えます。
+. 左側で *Networking -> NetworkPolicies* をクリックし、*Create NetworkPolicy* をクリックします。
+. *YAML view* ラジオボタンを選択します。
+. サンプル YAML をすべて削除し、以下の NetworkPolicy を *コピー/ペースト* します。
 +
 [,yaml,subs="attributes",role=execute]
 ----
 kind: NetworkPolicy
 apiVersion: networking.k8s.io/v1
 metadata:
- name: noegress
- namespace: windowsmesh-{user}
+  name: noegress
+  namespace: webmesh-{user}
 spec:
- podSelector:
-   matchLabels:
-     app: winmesh
- policyTypes:
-   - Egress
+  podSelector:
+    matchLabels:
+      app: webmesh
+  policyTypes:
+  - Egress
 ----
 +
-. コンソールが以下のようになったら *Create をクリック* します。
+`app: webmesh` の Label を持つ VM（`rhelweb01` と `rhelweb02`）について、Egress（送信方向）の通信をすべて拒否するポリシーです。
+. *Create* をクリックします。
 
 [[validate]]
-== Windows 仮想マシンからのインターネットアクセスがブロックされたことを確認
+== RHEL 仮想マシンからのインターネットアクセスがブロックされたことを確認
 
-. PowerShell に戻り、インターネットへのネットワーク接続をテストします。
-*Virtualization -> VirtualMachines -> winweb01 -> Console* をクリックします。
-コンソールをクリックし、インターネットアクセスのテストを繰り返します。
+. `rhelweb01` の *Console* タブに戻り、インターネットアクセスのテストを繰り返します。
 *同じコマンドを再実行するには、上矢印キーを押して Enter を押します。*
 +
-.cURL インターネットアクセステストの失敗
-image::module-5-powershell-curl-failure.png[Powershell cURL failure,link=self, window=blank, width=100%]
+[,sh,role=execute]
+----
+curl -sI -m 5 https://www.google.com | head -n 1
+----
 +
-インターネットへの Egress 接続がタイムアウトで拒否されました。
+今度は何も表示されずに、約 5 秒でコマンドが終了します。インターネットへの Egress 接続がブロックされました。
++
+TIP: エラーメッセージを確認したい場合は、`-s` を外して `curl -I -m 5 https://www.google.com` を実行してください。名前解決（DNS）を含むすべての送信通信がブロックされているため、`Resolving timed out` などのエラーになります。
++
+. Egress をブロックしても、外部からの Web アクセス（Ingress）には影響しません。
+前のモジュールで開いた Web アプリケーションのタブを再読み込みし、引き続き表示されることを確認します。
 
 == No-Egress ポリシーの削除
 
 . 左側で *Networking -> NetworkPolicies* をクリックします。
 . `noegress` ポリシーの右側のメニュー（&#8942;）から *Delete NetworkPolicy* を選択します。
 . 確認ダイアログで *Delete* をクリックします。
+. `rhelweb01` のコンソールで再度 `curl` コマンドを実行し、再びステータス行が表示されることを確認します。
 
 WARNING: ラボの終了前に、この NetworkPolicy を必ず削除してください。削除しないと VM のネットワーク接続が制限されたままになります。
 
@@ -96,4 +89,5 @@ WARNING: ラボの終了前に、この NetworkPolicy を必ず削除してく�
 == まとめ
 
 このモジュールでは、NetworkPolicy を使ったネットワーク Egress ファイアウォールの実装を体験しました。
+VM であっても、コンテナと同じ Kubernetes ネイティブの仕組みでネットワークを制御できます。
 すべてのモジュールが完了です。お疲れ様でした！
