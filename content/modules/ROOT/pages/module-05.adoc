@@ -27,9 +27,9 @@ Service は Label Selector によってリソースを識別し、トラフィ�
 Label は仮想マシンを含むあらゆる OpenShift リソースに適用でき、リソースの識別とグループ化に使用されます。
 ここでは、Service を作成し、仮想マシンに付与された Label を使ってロードバランシング対象の仮想マシンを特定します。
 
-. 左側のバーで *Virtualization -> VirtualMachines* をクリックし、上部のバーで *Project: `webmesh-{user}`* を選択します。
+. 左側のメニューで *Virtualization -> VirtualMachines* をクリックし、左側のツリーで *webmesh-{user}* を展開します。
 . Service がロードバランシング対象を特定するための Label を確認するには、*`rhelweb01`* 仮想マシンをクリックします。
-*YAML タブ* をクリックし、エディタ内で *Ctrl + F*（Mac の場合は *Cmd + F*）を押して *`app: webmesh` を検索* します。
+*YAML タブ* をクリックし、エディタ内をクリックしてから *Ctrl + F*（Mac の場合は *Cmd + F*）を押して *`app: webmesh` を検索* します。
 `spec.template.metadata.labels` に設定されたこの Label は、`rhelweb01` と `rhelweb02` の両方に付与されています。
 +
 [,yaml]
@@ -40,8 +40,11 @@ Label は仮想マシンを含むあらゆる OpenShift リソースに適用で
         app: webmesh
 ----
 +
-. コンソール左側で *Networking -> Services* を展開し、右上の *Create Service* をクリックします。
-. 表示された YAML を *すべて削除* し、以下の YAML を *コピー/ペースト* して、左下の *Create* をクリックします。
+. コンソール左側で *Networking -> Services* を展開し、*Create Service* をクリックします（Service がまだない場合、ボタンは画面中央に表示されます）。
+. 上部が *Project: webmesh-{user}* になっていることを確認します。表示された YAML を *すべて削除*（エディタ内で *Ctrl + A* -> *Delete*）し、以下の YAML を *コピー/ペースト* して、左下の *Create* をクリックします。
++
+image::ocp422/m05-create-service.png[link=self, window=blank, width=100%]
++
 +
 [source,yaml,subs="+attributes",role=execute]
 ----
@@ -63,6 +66,10 @@ spec:
 +
 . *Pods タブ* をクリックし、2 台の仮想マシン（`virt-launcher-rhelweb01-xxxxx` と `virt-launcher-rhelweb02-xxxxx`）がすでに Service に登録されていることを確認します。
 +
+image::ocp422/m05-service-pods.png[link=self, window=blank, width=100%]
++
+NOTE: Status 列が `Init:0/1` と表示されることがありますが、Ready 列が `1/1` であれば問題ありません。
++
 NOTE: OpenShift Virtualization では、各 VM は `virt-launcher` という Pod の中で動作します。そのため、Pod と同じ仕組み（Service、Route、NetworkPolicy など）を VM にもそのまま適用できます。
 +
 これにより、OpenShift クラスター内のアプリケーションは、`webmesh` Service（ロードバランサー）を通じてこれらの仮想マシンにアクセスできるようになります。
@@ -74,18 +81,29 @@ OpenShift は、Kubernetes の初期に Route の概念を初めて導入しま�
 Route を使って、内部 Service（ロードバランサー）を通じて仮想マシンへの外部アクセスを提供します。
 
 . 左側で *Networking -> Routes* をクリックし、*Create Route* をクリックします。
-. フォームを使って Route を作成します。
-.. *Name* フィールドに `webmesh` と入力します。
-.. *Service* の下のドロップダウンボックスをクリックし、先ほど作成した `webmesh` Service を選択します。
+. フォーム（*Form view*）を使って Route を作成します。
+.. *Name* フィールドにはランダムな名前（例: `route-harlequin-blackbird`）が最初から入っています。*消してから* `webmesh` と入力します。
++
+image::ocp422/m05-route-form.png[link=self, window=blank, width=100%]
++
+.. *Service* の下のドロップダウンボックス（*Select a Service*）をクリックし、先ほど作成した `webmesh` Service を選択します。
++
+image::ocp422/m05-route-service.png[link=self, window=blank, width=100%]
++
 .. *Target port* の下のドロップダウンボックスをクリックし、ポート `80 -> 80 (TCP)` を選択します。
 .. *Secure Route* チェックボックスにチェックを入れます。
 .. *TLS termination* で `Edge` を選択します。
 .. *Insecure traffic* で `Redirect` を選択します。
-.. 最後に、左下の *Create* をクリックします。
++
+image::ocp422/m05-route-form-tls.png[link=self, window=blank, width=100%]
++
+.. 最後に、画面下部の *Create* をクリックします。
 . Route をテストします。
 Route の詳細画面の *Location* セクションにある *URL をクリック* します。
 . 新しいブラウザタブが開き、`Hello from rhelweb01`（または `rhelweb02`）と表示されます。
 VM 上の Web サーバーが、HTTPS でインターネットに公開されました。
++
+image::ocp422/m05-route-app.png[link=self, window=blank, width=100%]
 
 [[balancing]]
 == ロードバランシングの確認
@@ -97,7 +115,10 @@ Route の Annotation を変更して、スティッキーセッションを無�
 
 . 左側で *Networking -> Routes* をクリックし、`webmesh` Route をクリックします。
 . 右上の *Actions -> Edit annotations* をクリックします。
-. *Add more* をクリックして、以下の 2 つの Annotation を追加し、*Save* をクリックします。
++
+image::ocp422/m05-route-actions.png[link=self, window=blank, width=100%]
++
+. 既存の Annotation（`openshift.io/host.generated`）はそのままにして、*Add more* を 2 回クリックし、以下の 2 つの Annotation を追加して *Save* をクリックします。
 +
 [cols="1,1",options="header"]
 |===
@@ -106,12 +127,15 @@ Route の Annotation を変更して、スティッキーセッションを無�
 |`haproxy.router.openshift.io/balance` |`roundrobin`
 |===
 +
+image::ocp422/m05-annotations.png[link=self, window=blank, width=100%]
++
 . Web アプリケーションを開いているブラウザタブに戻り、*何度か再読み込み* します。
 `Hello from rhelweb01` と `Hello from rhelweb02` の両方が表示されることを確認します。
 +
 NOTE: OpenShift のルーター（HAProxy）は複数台で冗長化されており、それぞれがラウンドロビンで振り分けるため、きれいに交互になるとは限りません。
 +
-TIP: 表示が切り替わらない場合は、ブラウザのプライベートウィンドウで URL を開き直してください。
+TIP: ブラウザは同じ接続（keep-alive）を使い回すため、再読み込みしても同じ VM が表示され続けることがあります。
+その場合は、Web アプリケーションのタブを閉じて 1 分ほど待ってから開き直すか、別のブラウザ（またはプライベートウィンドウ）で URL を開いてください。
 
 [[congratulations]]
 == まとめ

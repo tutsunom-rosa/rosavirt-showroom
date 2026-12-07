@@ -13,20 +13,24 @@ OpenShift 上で動作する VM の構成も同様です。
 [[validating]]
 == 初期 CPU コア数の確認
 
-. 変更対象の VM を見つけるには、左側のバーで *Virtualization -> VirtualMachines をクリック* します。
-上部のバーで *Project `webmesh-{user}`* を選択します。
-. *`rhelweb01` VM をクリック* します。
+. 変更対象の VM を見つけるには、左側のメニューで *Virtualization -> VirtualMachines をクリック* します。
+左側のツリーで *webmesh-{user}* を展開します。
+. *`rhelweb01` をクリック* します。
 *Overview* タブの *CPU | Memory* の表示を確認します。1 CPU、2 GiB メモリが割り当てられています。
 . `rhelweb01` のコンソールにログインして、OS から見えるコア数を確認します。
-.. *Console タブ* をクリックし、*黒いコンソールボックス* をクリックして VM コンソールへの入力を有効にします。
-.. `login:` プロンプトが表示されたら、以下のユーザー名とパスワードでログインします。
+.. *Console タブ* をクリックします。上部の *Guest login credentials* には、cloud-init で設定したユーザー名とパスワードが表示されます（目のアイコンで表示）。
+.. *黒いコンソール画面* をクリックして VM コンソールへの入力を有効にします。
+`login:` プロンプトが表示されたら、以下のユーザー名とパスワードでログインします。
 +
 * ユーザー名: `{vm_user}`
 * パスワード: `{vm_password}`
 +
-TIP: プロンプトが表示されない場合は、コンソール内で *Enter* キーを押してください。
+image::ocp422/m03-console-tab.png[link=self, window=blank, width=100%]
 +
-.. 以下のコマンドをクリップボードに *コピー* し、コンソール上部の *Paste* ボタンを使って VM コンソールに貼り付けて実行します。
+TIP: プロンプトが表示されない場合は、コンソール内で *Enter* キーを押してください。
+コンソールが小さくて見づらい場合は *Open web console* をクリックすると、別タブで大きく表示できます。
++
+.. 以下のコマンドをクリップボードに *コピー* し、コンソール上部の *Paste to console* ボタンを使って VM コンソールに貼り付けて実行します。
 +
 [,sh,role=execute]
 ----
@@ -34,6 +38,8 @@ nproc; lscpu | grep -E '^(CPU\(s\)|Socket|Core|Thread)'
 ----
 +
 CPU が 1 つであることを確認します。
++
+NOTE: *Paste to console* はクリップボードの内容をキー入力として VM に送ります。コンソールのキーボードレイアウトは *en-us* が既定のため、日本語キーボードで記号を直接入力すると別の文字になることがあります。コマンドはコピーして Paste to console で貼り付けてください。
 +
 参考として、VM のメモリ容量は以下のコマンドで確認できます。
 +
@@ -46,7 +52,7 @@ free -h
 == CPU コア数の増加
 
 . IaC を使って CPU コア数を増やすには、*YAML タブをクリック* します。
-. エディタ内をクリックしてから *Ctrl + F*（Mac の場合は *Cmd + F*）を押し、`cores` を検索します。
+. エディタ内をクリックしてから *Ctrl + F*（Mac の場合は *Cmd + F*）を押し、`cores:`（コロン付き）を検索します。
 `spec.template.spec.domain.cpu` の下にある `cores` の値を *1 から 2 に変更* します。
 +
 [,yaml]
@@ -57,14 +63,24 @@ free -h
           threads: 1
 ----
 +
-. *Save* をクリックします。
+image::ocp422/m03-yaml-find-cores.png[link=self, window=blank, width=100%]
++
+NOTE: コロンを付けずに `cores` で検索すると、先頭付近の `kubectl.kubernetes.io/last-applied-configuration` アノテーション（JSON 形式）が最初にヒットします。そちらは編集しないでください。
++
+. *Save* をクリックします。保存すると、画面上部に *Restart required* と表示されます。
++
+image::ocp422/m03-restart-required.png[link=self, window=blank, width=100%]
++
 . CPU コア数の変更を反映するには、VM の再起動が必要です。
-画面右上の *Actions -> Restart* をクリックし、確認ダイアログが表示された場合は *Restart* をクリックします。
+画面右上の *Actions -> Control -> Restart* をクリックします（確認ダイアログは表示されず、すぐに再起動します）。
 . `rhelweb01` VM が再び *Running* 状態になるのを待ちます。
 *Overview* タブの CPU 表示が *2 CPU* に変わっていることを確認します。
++
+image::ocp422/m03-overview-2cpu.png[link=self, window=blank, width=100%]
++
 . `rhelweb01` のコンソールで、OS から見えるコア数を確認します。
 .. *Console* タブをクリックし、先ほどと同じユーザー名とパスワードでログインします。
-.. 以下のコマンドを *コピー/ペースト* して実行します。
+.. 以下のコマンドを *コピー* し、*Paste to console* で貼り付けて実行します。
 +
 [,sh,role=execute]
 ----
@@ -72,6 +88,10 @@ nproc; lscpu | grep -E '^(CPU\(s\)|Socket|Core|Thread)'
 ----
 +
 CPU が 2 つに増えていることを確認します。
++
+image::ocp422/m03-nproc-2.png[link=self, window=blank, width=100%]
++
+TIP: 同じ VM のコンソールを複数のタブで開くと「VNC session already in use」と表示されます。*Disconnect user and connect* をクリックすると、このタブで接続できます。
 
 NOTE: YAML の変更は、`oc apply` や GitOps（Argo CD）、Ansible などの IaC ツールからも同様に行えます。仮想マシンを再構成した後、`virtctl` を実行する Job で再起動するパイプラインを実装することも可能です。
 
