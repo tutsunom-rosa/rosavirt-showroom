@@ -25,6 +25,8 @@ Project（Namespace）がこの機能の中核です。
 OpenShift のダッシュボードは、クラスター全体（特にクラスター上で動作する仮想マシン）のあらゆる情報を集約する堅牢で設定可能なツールです。
 ここで、それらのダッシュボードを確認してみましょう。
 
+NOTE: このガイドの画面は OpenShift 4.22 / OpenShift Virtualization 4.22 のものです。
+
 == システムへのアクセス
 
 ワークショップ環境は共有の ROSA クラスター上にあります。
@@ -39,15 +41,23 @@ TIP: 通常のノート PC をお使いの場合、フルスクリーンでの�
 . *{rosa_openshift_console_url}[OpenShift Console^] を開きます*。
 新しいブラウザタブが開きます。
 . ログイン画面には、ログイン方法（Identity Provider）の選択肢が表示されます。
-*`{idp_name}` をクリックします*。
+*`{idp_name}` をクリックします*（`cluster-admin` ではありません）。
++
+image::ocp422/m01-login-idp.png[Log in with,link=self, window=blank, width=100%]
 +
 NOTE: ROSA では、htpasswd のほかに GitHub、Google、LDAP、OpenID Connect（Amazon Cognito など）といった Identity Provider を利用できます。
 +
-. *ユーザー名 `{user}` と、講師から案内されたパスワードを入力します*。
-. Developer パースペクティブが表示された場合は、Administrator パースペクティブに切り替えます。
-*左上のドロップダウンメニューをクリックし、Administrator を選択します*。
+. *ユーザー名 `{user}` と、講師から案内されたパスワードを入力し、Log in をクリックします*。
+. 初回ログイン時は「Welcome to the new OpenShift experience」というツアーの案内が表示されます。
+*Skip tour をクリック* して閉じます。
 +
-image::module-1-administrator.png[Administrator perspective,link=self, window=blank, width=100%]
+image::ocp422/m01-welcome-tour.png[Welcome to the new OpenShift experience,link=self, window=blank, width=100%]
++
+. 左上のパースペクティブ切り替えが *Core platform* になっていることを確認します。
++
+NOTE: OpenShift 4.22 では、従来の Administrator / Developer パースペクティブは *Core platform* に統合されました。ドロップダウンからは仮想マシン管理に特化した *Virtualization* パースペクティブも選べますが、このワークショップでは Core platform のまま進めます。
++
+image::ocp422/m01-perspective.png[Core platform perspective,link=self, window=blank, width=100%]
 
 これでログインが完了し、ワークショップを始める準備が整いました。
 
@@ -56,18 +66,26 @@ image::module-1-administrator.png[Administrator perspective,link=self, window=bl
 
 === OpenShift Virtualization Operator
 
-OpenShift Virtualization Operator は、OpenShift で仮想マシンをホストし、OpenShift Console に「Virtualization」タブを作成します。
-Operator Hub から簡単にインストールできます。
+OpenShift Virtualization Operator は、OpenShift で仮想マシンをホストし、OpenShift Console に「Virtualization」メニューを作成します。
+Software Catalog（旧 OperatorHub）から簡単にインストールできます。
 
 OpenShift Virtualization はすでにデプロイ済みです。
-以下の手順で設定を確認します。
+以下の手順で確認します。
 
-. 左側のバーで *Operators -> Installed Operators* に移動し、上部のバーで *Project: `webmesh-{user}`* を選択します。
-. Virtualization Operator を見つけてクリックし、カスタムリソースと API を確認します。
+. 左側のメニューで *Ecosystem -> Installed Operators* に移動します（4.22 では「Operators」メニューは「Ecosystem」に名前が変わりました）。
+. 上部の *Project* ドロップダウンをクリックし、*Show default projects* をオンにしてから *openshift-cnv* を選択します。
 +
-image::module-1-operators-virt.png[Installed Operators,link=self, window=blank, width=100%]
+image::ocp422/m01-project-selector.png[Project selector,link=self, window=blank, width=100%]
 +
-image::module1-virt-operator.png[OpenShift Virtualization Operator,link=self, window=blank, width=100%]
+NOTE: OpenShift Virtualization Operator は `openshift-cnv` Project にインストールされています。このワークショップでは、参加者がこの Project の Operator 情報を参照できるよう、読み取り専用の権限を付与しています。`openshift-` で始まる Project は *Show default projects* をオンにしないと一覧に表示されません。
++
+. *OpenShift Virtualization* が一覧にあり、Status が *Succeeded* になっていることを確認します。
++
+image::ocp422/m01-installed-operators.png[Installed Operators,link=self, window=blank, width=100%]
++
+. *OpenShift Virtualization* をクリックし、Operator が提供するカスタムリソース（*OpenShift Virtualization Deployment* = HyperConverged など）と API を確認します。
++
+image::ocp422/m01-virt-operator.png[OpenShift Virtualization Operator,link=self, window=blank, width=100%]
 
 [[resourceutilization]]
 == リソース使用率
@@ -76,16 +94,32 @@ image::module1-virt-operator.png[OpenShift Virtualization Operator,link=self, wi
 OpenShift は、クラスター上で実行するすべての VM に対してダッシュボードを自動生成するため、これを手軽に実現できます。
 リソースメトリクスは時系列データベースに保存され、様々な時点での使用率を確認できます。また、独自のダッシュボードで表示したい場合はエクスポートも可能です。
 
-. `webmesh-{user}` Project の仮想マシン一覧を表示します。
-左側のバーで *Virtualization -> VirtualMachines をクリック* します。
-次に、上部のバーで *Project: `webmesh-{user}` を選択* します。
-. `rhelweb01` と `rhelweb02` の 2 台の VM が *Running* 状態であることを確認します。
-. *rhelweb01* VM をクリックして、VM の Overview を表示します。
+. 左側のメニューで *Virtualization -> VirtualMachines をクリック* します。
+. 初回は「Welcome to OpenShift Virtualization」が表示されます。右上の *×* で閉じます（*Do not show this again* にチェックを入れると次回から表示されません）。
 +
-OS（Red Hat Enterprise Linux 9）、IP アドレス、稼働しているノード、CPU / メモリ / ストレージの使用率などが表示されます。
-. *「Metrics」タブをクリック* して、この VM のリソース使用率情報（CPU、メモリ、ストレージ、ネットワーク）を確認します。
+image::ocp422/m01-virt-welcome.png[Welcome to OpenShift Virtualization,link=self, window=blank, width=100%]
 +
-TIP: 表示期間（例: 5 分、1 時間）はグラフ上部のドロップダウンで変更できます。
+NOTE: このあとも「Looking for your VMs?」「VM creation has moved!」などの案内（ポップオーバー）が何度か表示されます。内容を読んだら *Got it* で閉じてください。
++
+. VirtualMachines 画面は、左側が *Project のツリー*、右側が詳細表示になっています。
+ツリーの *Local cluster -> webmesh-{user}* を展開し、右側の *Virtual machines* タブをクリックします。
+`rhelweb01` と `rhelweb02` の 2 台の VM が *Running* 状態であることを確認します。
++
+image::ocp422/m01-vm-list.png[VirtualMachines,link=self, window=blank, width=100%]
++
+TIP: ツリーには、VM が存在する Project だけが表示されます（*Show only projects with VirtualMachines* がオンのため）。
++
+. *rhelweb01* をクリックして、VM の *Overview* を表示します。
++
+OS（Red Hat Enterprise Linux 9）、CPU / メモリ、VNC コンソールのプレビュー、使用率（Utilization）などが表示されます。
++
+image::ocp422/m01-vm-overview.png[VM Overview,link=self, window=blank, width=100%]
++
+. *「Metrics」タブをクリック* して、この VM のリソース使用率情報（メモリ、CPU、ストレージ、ネットワーク、マイグレーション）を確認します。
++
+image::ocp422/m01-vm-metrics.png[VM Metrics,link=self, window=blank, width=100%]
++
+TIP: 表示期間（例: 5 分、1 時間）は *Time range* のドロップダウンで変更できます。
 
 [[congratulations]]
 == まとめ

@@ -18,13 +18,13 @@ NOTE: このモジュールはオプションです。時間に余裕がある�
 [[access]]
 == RHEL 仮想マシンからのインターネットアクセス
 
-. 左側のバーで *Virtualization -> VirtualMachines* をクリックし、*Project: `webmesh-{user}`* の *rhelweb01* をクリックしてから *Console タブ* をクリックします。
+. 左側のメニューで *Virtualization -> VirtualMachines* をクリックし、左側のツリーで *webmesh-{user}* の *rhelweb01* をクリックしてから *Console タブ* をクリックします。
 . ログインしていない場合は、以下のユーザー名とパスワードでログインします。
 +
 * ユーザー名: `{vm_user}`
 * パスワード: `{vm_password}`
 +
-. 以下のコマンドを *コピー* し、*Paste ボタン* で仮想マシンコンソールに貼り付けて実行します。
+. 以下のコマンドを *コピー* し、*Paste to console* ボタンで仮想マシンコンソールに貼り付けて実行します。
 +
 [,sh,role=execute]
 ----
@@ -32,13 +32,20 @@ curl -sI -m 5 https://www.google.com | head -n 1
 ----
 +
 接続が成功し、`HTTP/2 200` のようなステータス行が表示されることを確認します。
++
+image::ocp422/m06-curl-before.png[link=self, window=blank, width=100%]
++
+NOTE: 画面は `curl --head` でヘッダー全体を表示した例です。ガイドのコマンドでは 1 行目のステータス行だけが表示されます。
 
 [[policy]]
 == Egress をブロックする NetworkPolicy の実装
 
 . 左側で *Networking -> NetworkPolicies* をクリックし、*Create NetworkPolicy* をクリックします。
-. *YAML view* ラジオボタンを選択します。
-. サンプル YAML をすべて削除し、以下の NetworkPolicy を *コピー/ペースト* します。
+. 上部の *Configure via* で *YAML view* ラジオボタンを選択します。
+. サンプル YAML をすべて削除（エディタ内で *Ctrl + A* -> *Delete*）し、以下の NetworkPolicy を *コピー/ペースト* します。
++
+image::ocp422/m06-netpol-yaml.png[link=self, window=blank, width=100%]
++
 +
 [,yaml,subs="attributes",role=execute]
 ----
@@ -71,6 +78,8 @@ curl -sI -m 5 https://www.google.com | head -n 1
 +
 今度は何も表示されません（コマンドが戻るまで 20 秒ほどかかります）。インターネットへの Egress 接続がブロックされました。
 +
+image::ocp422/m06-curl-blocked.png[link=self, window=blank, width=100%]
++
 TIP: エラーメッセージを確認したい場合は、`-s` を外して `curl -I -m 5 https://www.google.com` を実行してください。名前解決（DNS）を含むすべての送信通信がブロックされているため、`curl: (28) Resolving timed out after 5000 milliseconds` のようなエラーになります。
 +
 . Egress をブロックしても、外部からの Web アクセス（Ingress）には影響しません。
@@ -80,6 +89,10 @@ TIP: エラーメッセージを確認したい場合は、`-s` を外して `cu
 
 . 左側で *Networking -> NetworkPolicies* をクリックします。
 . `noegress` ポリシーの右側のメニュー（&#8942;）から *Delete NetworkPolicy* を選択します。
++
+image::ocp422/m06-netpol-delete.png[link=self, window=blank, width=100%]
++
+TIP: NetworkPolicy の詳細画面から一覧に戻るときは、画面上部のパンくずリストではなく、左側メニューの *Networking -> NetworkPolicies* を使ってください（パンくずリストが別の Project を指すことがあります）。
 . 確認ダイアログで *Delete* をクリックします。
 . `rhelweb01` のコンソールで再度 `curl` コマンドを実行し、再びステータス行が表示されることを確認します。
 
