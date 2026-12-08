@@ -14,8 +14,8 @@ asciidoc:
     # 事前作成の RHEL VM にログインするユーザー（setup/env.sh の VM_PASSWORD と合わせる）
     vm_user: cloud-user
     vm_password: rosavirt
-    openshift_console_url: https://console-openshift-console.apps.rosa.prod-zrmm2.phev.p3.openshiftapps.com
-    rosa_openshift_console_url: https://console-openshift-console.apps.rosa.prod-zrmm2.phev.p3.openshiftapps.com
+    openshift_console_url: https://console-openshift-console.apps.rosa.prod-wc55m.fw2o.p3.openshiftapps.com
+    rosa_openshift_console_url: https://console-openshift-console.apps.rosa.prod-wc55m.fw2o.p3.openshiftapps.com
     release-version: master
     page-pagination: true
     page-links:
