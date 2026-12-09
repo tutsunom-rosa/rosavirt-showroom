@@ -24,7 +24,7 @@ NOTE: このモジュールはオプションです。時間に余裕がある�
 * ユーザー名: `{vm_user}`
 * パスワード: `{vm_password}`
 +
-. 以下のコマンドを *コピー* し、*Paste to console* ボタンで仮想マシンコンソールに貼り付けて実行します。
+. 以下のコマンドを *コピー* し、*Paste to console* ボタンで仮想マシンコンソールに貼り付けます。コマンドが最後まで表示されたら *Enter* キーを押して実行します。
 +
 [,sh,role=execute]
 ----
@@ -45,7 +45,6 @@ NOTE: 画面は `curl --head` でヘッダー全体を表示した例です。�
 . サンプル YAML をすべて削除（エディタ内で *Ctrl + A* -> *Delete*）し、以下の NetworkPolicy を *コピー/ペースト* します。
 +
 image::ocp422/m06-netpol-yaml.png[link=self, window=blank, width=100%]
-+
 +
 [,yaml,subs="attributes",role=execute]
 ----

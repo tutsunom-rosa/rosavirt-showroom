@@ -45,7 +45,6 @@ Label は仮想マシンを含むあらゆる OpenShift リソースに適用で
 +
 image::ocp422/m05-create-service.png[link=self, window=blank, width=100%]
 +
-+
 [source,yaml,subs="+attributes",role=execute]
 ----
 apiVersion: v1
@@ -111,7 +110,7 @@ image::ocp422/m05-route-app.png[link=self, window=blank, width=100%]
 ブラウザを何度か再読み込みしても、表示される VM 名は変わらないはずです。
 Route は OpenShift 内部の HAProxy によって実装されており、デフォルトでは Cookie に基づくスティッキーセッションが有効になっているためです。
 
-Route の Annotation を変更して、スティッキーセッションを無効にし、リクエストごとに VM を切り替えるようにしてみましょう。
+Route の Annotation を変更して、スティッキーセッションを無効にし、リクエストを 2 台の VM に振り分けるようにしてみましょう。
 
 . 左側で *Networking -> Routes* をクリックし、`webmesh` Route をクリックします。
 . 右上の *Actions -> Edit annotations* をクリックします。
@@ -124,7 +123,7 @@ image::ocp422/m05-route-actions.png[link=self, window=blank, width=100%]
 |===
 |KEY |VALUE
 |`haproxy.router.openshift.io/disable_cookies` |`true`
-|`haproxy.router.openshift.io/balance` |`roundrobin`
+|`haproxy.router.openshift.io/balance` |`random`
 |===
 +
 image::ocp422/m05-annotations.png[link=self, window=blank, width=100%]
@@ -132,10 +131,11 @@ image::ocp422/m05-annotations.png[link=self, window=blank, width=100%]
 . Web アプリケーションを開いているブラウザタブに戻り、*何度か再読み込み* します。
 `Hello from rhelweb01` と `Hello from rhelweb02` の両方が表示されることを確認します。
 +
-NOTE: OpenShift のルーター（HAProxy）は複数台で冗長化されており、それぞれがラウンドロビンで振り分けるため、きれいに交互になるとは限りません。
+NOTE: `random` はリクエストごとに振り分け先をランダムに選ぶため、きれいに交互にはなりません。数回再読み込みすると、両方の VM が表示されます。
+振り分け方式には `roundrobin`（順番に振り分ける）や `leastconn`（接続数が最も少ない VM に振り分ける）もあります。
+ただし `roundrobin` は、ブラウザから試すと同じ VM ばかり表示されることがあるため、このワークショップでは `random` を使います。
 +
-TIP: ブラウザは同じ接続（keep-alive）を使い回すため、再読み込みしても同じ VM が表示され続けることがあります。
-その場合は、Web アプリケーションのタブを閉じて 1 分ほど待ってから開き直すか、別のブラウザ（またはプライベートウィンドウ）で URL を開いてください。
+TIP: 何度再読み込みしても同じ VM しか表示されない場合は、Web アプリケーションのタブを閉じて開き直すか、別のブラウザ（またはプライベートウィンドウ）で URL を開いてください。
 
 [[congratulations]]
 == まとめ

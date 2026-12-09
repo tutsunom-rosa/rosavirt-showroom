@@ -122,7 +122,7 @@ TIP: *Events* タブを開くと、DataVolume の作成から VM の起動まで
 +
 NOTE: cloud-init の処理が終わるまで、ログインできない場合があります。その場合は 30 秒ほど待ってから再度お試しください。
 +
-. 以下のコマンドを *コピー* し、*Paste to console* で貼り付けて、cloud-init で起動した Web サーバーが応答することを確認します。
+. 以下のコマンドを *コピー* し、*Paste to console* で貼り付けます。コマンドが最後まで表示されたら *Enter* キーを押して実行し、cloud-init で起動した Web サーバーが応答することを確認します。
 +
 [,sh,role=execute]
 ----

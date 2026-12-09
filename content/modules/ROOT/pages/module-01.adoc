@@ -73,15 +73,11 @@ OpenShift Virtualization はすでにデプロイ済みです。
 以下の手順で確認します。
 
 . 左側のメニューで *Ecosystem -> Installed Operators* に移動します（4.22 では「Operators」メニューは「Ecosystem」に名前が変わりました）。
-. 上部の *Project* ドロップダウンをクリックし、*Show default projects* をオンにしてから *openshift-cnv* を選択します。
-+
-image::ocp422/m01-project-selector.png[Project selector,link=self, window=blank, width=100%]
-+
-NOTE: OpenShift Virtualization Operator は `openshift-cnv` Project にインストールされています。このワークショップでは、参加者がこの Project の Operator 情報を参照できるよう、読み取り専用の権限を付与しています。`openshift-` で始まる Project は *Show default projects* をオンにしないと一覧に表示されません。
-+
-. *OpenShift Virtualization* が一覧にあり、Status が *Succeeded* になっていることを確認します。
+. 上部の *Project* は *All Projects* のままにします。*OpenShift Virtualization* が一覧にあり、Status が *Succeeded* になっていることを確認します。
 +
 image::ocp422/m01-installed-operators.png[Installed Operators,link=self, window=blank, width=100%]
++
+NOTE: OpenShift Virtualization Operator は `openshift-cnv` Project にインストールされています（*Namespace* 列）。このワークショップでは、参加者が Operator の情報を参照できるよう、読み取り専用の権限を付与しています。
 +
 . *OpenShift Virtualization* をクリックし、Operator が提供するカスタムリソース（*OpenShift Virtualization Deployment* = HyperConverged など）と API を確認します。
 +
@@ -108,6 +104,8 @@ NOTE: このあとも「Looking for your VMs?」「VM creation has moved!」な�
 image::ocp422/m01-vm-list.png[VirtualMachines,link=self, window=blank, width=100%]
 +
 TIP: ツリーには、VM が存在する Project だけが表示されます（*Show only projects with VirtualMachines* がオンのため）。
++
+NOTE: 直前に別の Project（例: `openshift-cnv`）を選んでいた場合、右側に赤い *Error loading virtual machines*（`... is forbidden ...`）が表示されることがあります。ツリーで *webmesh-{user}* をクリックすれば消えます。
 +
 . *rhelweb01* をクリックして、VM の *Overview* を表示します。
 +
