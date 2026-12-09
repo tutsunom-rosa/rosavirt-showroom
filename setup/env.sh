@@ -1,7 +1,7 @@
 # Common settings for the Plan B (multi-user) setup scripts.
 # Override any value by exporting it before running a script.
 export CLUSTER="${CLUSTER:-prod-zrmm2}"            # ROSA cluster name (rosa list clusters)
-export NUM_USERS="${NUM_USERS:-25}"                # user1 .. userN (20 attendees + spares)
+export NUM_USERS="${NUM_USERS:-30}"                # user1 .. userN (attendees + spares)
 export IDP_NAME="${IDP_NAME:-workshop}"            # htpasswd IdP shown on the login page
 export METAL_POOL="${METAL_POOL:-metal}"           # machine pool name for bare metal workers
 export METAL_INSTANCE_TYPE="${METAL_INSTANCE_TYPE:-m5.metal}"

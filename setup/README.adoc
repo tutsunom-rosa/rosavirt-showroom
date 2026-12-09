@@ -17,7 +17,7 @@ RHDP「NetApp Trident protect: Hands-on DR of OpenShift Containers and VMs」の
 |===
 |変数 |デフォルト |説明
 |`CLUSTER` |`prod-zrmm2` |ROSA クラスター名
-|`NUM_USERS` |`25` |作成するユーザー数（参加者 20 名 + 予備）
+|`NUM_USERS` |`30` |作成するユーザー数（参加者 + 予備）
 |`IDP_NAME` |`workshop` |ログイン画面に表示される htpasswd IdP 名（ガイドの `idp_name` 属性と合わせる）
 |`METAL_INSTANCE_TYPE` |`m5.metal` |ベアメタルワーカーのインスタンスタイプ
 |`METAL_REPLICAS` |`3` |ベアメタルワーカーの台数
@@ -62,7 +62,7 @@ export USER_PASSWORD='...'
 
 == 補足
 
-* ベアメタル 1 台あたりの目安: m5.metal は 96 vCPU / 384 GiB。1 ユーザーあたり最大 4 台（rhelweb01/02、モジュール 02 の fedora01、モジュール 04 の rhelweb03）x 2 GiB なので、25 ユーザーでも 2 台で収まります。3 台にするのは、ライブマイグレーションの移行先と余裕を確保するためです。
+* ベアメタル 1 台あたりの目安: m5.metal は 96 vCPU / 384 GiB。1 ユーザーあたり最大 4 台（rhelweb01/02、モジュール 02 の fedora01、モジュール 04 の rhelweb03）x 2 GiB なので、30 ユーザーでも 2 台で収まります。3 台にするのは、ライブマイグレーションの移行先と余裕を確保するためです。
 * HCP のマシンプールは単一 AZ です。サブネットを指定したい場合は `SUBNET=subnet-xxxx ./01-add-metal-machinepool.sh` を使ってください。
 * Trident 環境では、エミュレーションは OpenShift Virtualization の Subscription に環境変数 `KVM_EMULATION=true` として設定されています。`02-disable-emulation.sh` はこれ（または HCO の `kubevirt.kubevirt.io/jsonpatch` Annotation）を外します。
 * VM のディスクは `openshift-virtualization-os-images/rhel9` の DataSource からクローンします。`04-provision-user-envs.sh` は、この DataSource が Ready でない場合に停止します。
