@@ -153,6 +153,8 @@ image::ocp422/m02-pod-node-before.png[link=self, window=blank, width=100%]
 +
 NOTE: 参加者のユーザーにはノードの参照権限がないため、VM の Overview にはノード名が表示されません。VM の実体である `virt-launcher` Pod の詳細画面で確認します。
 +
+TIP: *Pod* 欄が「*—*」と表示されてリンクがない場合は、ブラウザを再読み込み（*F5*、Mac の場合は *Cmd + R*）してください。直前の Stop / Start で Pod が作り直されたのに、画面が自動で更新されないことがあります。
++
 . ブラウザの *戻る* ボタンで fedora01 の画面に戻り、*Actions -> Migration -> Compute* を選択します。
 +
 image::ocp422/m02-actions-migration.png[link=self, window=blank, width=100%]
